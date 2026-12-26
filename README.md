@@ -18,7 +18,7 @@ This repository is the first setup:
 - Client methods for Foyer `JoinStream` and `SendTalkback`, not live-verified yet
 - Fallback: open [Google Home for web](https://home.google.com), which already supports 2-way talk
 
-This branch adds native WebRTC live view, talkback, doorbell timeline rings, and a wall-panel card. Version 0.3.1 wraps `SendCameraViewIntent` `DeviceId` values as messages and continues to `JoinStream` if wake fails.
+This branch adds native WebRTC live view, talkback, doorbell timeline rings, and a wall-panel card. Version 0.3.1 wraps `SendCameraViewIntent` `DeviceId` values as messages and continues to `JoinStream` if wake fails. Version 0.3.2 ships the integration icon and logo in `brand/`.
 
 ## Requirements
 
