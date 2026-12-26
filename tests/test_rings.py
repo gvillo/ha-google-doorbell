@@ -23,3 +23,9 @@ def test_new_ring_requires_a_changed_marker() -> None:
     assert rings.is_new_ring(None, "doorbell.lastPress=1") is True
     assert rings.is_new_ring("doorbell.lastPress=1", "doorbell.lastPress=1") is False
     assert rings.is_new_ring("doorbell.lastPress=1", "doorbell.lastPress=2") is True
+
+
+def test_timeline_marker_counts_as_a_new_ring() -> None:
+    assert rings.is_new_ring(
+        "timeline:track-1:1000", "timeline:track-2:2000"
+    ) is True

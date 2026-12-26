@@ -21,6 +21,7 @@ from .aiofoyer import FoyerError
 from .const import DOMAIN, LOGGER
 from .coordinator import GoogleDoorbellCoordinator
 from .entity import GoogleDoorbellEntity
+from .sdp import offer_sends_audio
 
 PARALLEL_UPDATES = 0
 _EXTEND_SECONDS = 30
@@ -59,16 +60,22 @@ class GoogleDoorbellCamera(GoogleDoorbellEntity, Camera):
             two_way_audio=True
         )
         self._sessions: dict[str, dict[str, Any]] = {}
+        self._last_error: str | None = None
+        self._active_stream_id: str | None = None
 
     @property
-    def extra_state_attributes(self) -> dict[str, str | bool | None]:
+    def extra_state_attributes(self) -> dict[str, Any]:
         """Expose stream identifiers used by talkback and the panel card."""
         device = self.device
+        state = self.coordinator.states.get(device.id)
         return {
             "google_device_id": device.id,
-            "stream_device_id": device.stream_device_id,
+            "stream_device_id": self._active_stream_id or device.stream_device_id,
+            "stream_ids": list(device.stream_ids or (device.stream_device_id, device.id)),
             "device_type": device.device_type,
             "is_doorbell": device.is_doorbell,
+            "trait_keys": sorted(state.raw) if state else [],
+            "last_stream_error": self._last_error,
             "answer_in_google_home": "https://home.google.com",
         }
 
@@ -89,21 +96,27 @@ class GoogleDoorbellCamera(GoogleDoorbellEntity, Camera):
         """Exchange the browser offer with Foyer JoinStream."""
         device = self.device
         client = self.coordinator.client
+        stream_ids = device.stream_ids or (device.stream_device_id, device.id)
         try:
             await client.send_camera_view_intent(device.id)
-            answer = await client.join_stream(device.stream_device_id, offer_sdp)
+            answer = await client.join_stream_with_fallback(stream_ids, offer_sdp)
         except FoyerError as err:
+            self._last_error = str(err)
+            LOGGER.error("Google Home live view failed for %s: %s", device.name, err)
             raise HomeAssistantError(f"Google Home live view failed: {err}") from err
 
+        self._last_error = None
+        self._active_stream_id = answer["device_id"]
         self._sessions[session_id] = {
             "stream_id": answer["stream_id"],
+            "device_id": answer["device_id"],
             "talking": False,
         }
         send_message(WebRTCAnswer(answer["sdp"]))
         self._sessions[session_id]["extend_task"] = self.hass.async_create_task(
             self._extend_loop(session_id)
         )
-        if _offer_sends_audio(offer_sdp):
+        if offer_sends_audio(offer_sdp):
             await self.async_start_talkback(session_id)
 
     async def async_on_webrtc_candidate(self, session_id: str, candidate) -> None:
@@ -122,10 +135,19 @@ class GoogleDoorbellCamera(GoogleDoorbellEntity, Camera):
         self.hass.async_create_task(self._async_close_session(session))
         super().close_webrtc_session(session_id)
 
+    async def async_wake(self) -> None:
+        """Wake a battery doorbell before the panel opens live view."""
+        try:
+            await self.coordinator.client.send_camera_view_intent(self.device.id)
+        except FoyerError as err:
+            LOGGER.debug("Camera wake failed for %s: %s", self.device.name, err)
+
     async def async_start_talkback(self, session_id: str | None = None) -> None:
         """Tell the doorbell to play uplink audio."""
         session = self._session_for(session_id)
-        if session is None or session["talking"]:
+        if session is None:
+            raise HomeAssistantError("Open the live view before talking")
+        if session["talking"]:
             return
         try:
             await self.coordinator.client.send_talkback(
@@ -166,7 +188,7 @@ class GoogleDoorbellCamera(GoogleDoorbellEntity, Camera):
                     return
                 try:
                     extended = await self.coordinator.client.extend_stream(
-                        self.device.stream_device_id, session["stream_id"]
+                        session["device_id"], session["stream_id"]
                     )
                 except FoyerError as err:
                     LOGGER.debug("Stream extend failed: %s", err)
@@ -187,21 +209,6 @@ class GoogleDoorbellCamera(GoogleDoorbellEntity, Camera):
             except FoyerError as err:
                 LOGGER.debug("Talkback stop failed: %s", err)
         try:
-            await client.end_stream(self.device.stream_device_id, stream_id)
+            await client.end_stream(session["device_id"], stream_id)
         except FoyerError as err:
             LOGGER.debug("Stream end failed: %s", err)
-
-
-def _offer_sends_audio(offer_sdp: str) -> bool:
-    """Return whether the browser offer can send microphone audio."""
-    audio = False
-    for line in offer_sdp.splitlines():
-        if line.startswith("m=audio"):
-            audio = True
-            continue
-        if line.startswith("m="):
-            audio = False
-            continue
-        if audio and line.strip() in {"a=sendrecv", "a=sendonly"}:
-            return True
-    return False

@@ -43,6 +43,8 @@ def test_discovers_doorbell_and_camera_and_ignores_protect() -> None:
     assert by_id["db-1"].room == "Porch"
     assert by_id["db-1"].nest_id == "abc"
     assert by_id["db-1"].stream_device_id == "DEVICE_abc"
+    assert by_id["db-1"].stream_ids[0] == "DEVICE_abc"
+    assert "db-1" in by_id["db-1"].stream_ids
     assert by_id["cam-1"].is_doorbell is False
     assert by_id["cam-1"].model == "Nest Cam"
     assert by_id["cam-1"].stream_device_id == "cam-1"
@@ -61,5 +63,6 @@ def test_home_keeps_only_video_devices() -> None:
         nest_id=None,
         manufacturer="nest",
         stream_device_id="db-1",
+        stream_ids=("db-1",),
     )
     assert device.is_doorbell

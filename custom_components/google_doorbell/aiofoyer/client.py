@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 import logging
+import time
 import uuid
 from dataclasses import dataclass
 from http import HTTPStatus
@@ -54,6 +55,7 @@ class VideoDevice:
     nest_id: str | None
     manufacturer: str | None
     stream_device_id: str
+    stream_ids: tuple[str, ...] = ()
 
     @property
     def is_doorbell(self) -> bool:
@@ -75,10 +77,7 @@ class VideoDevice:
             if other.startswith(_NEST_ID_PREFIX)
         ]
         google_id = _get(device, 1, 1)
-        stream_device_id = next(
-            (other for other in raw_ids if other.startswith(_NEST_ID_PREFIX)),
-            google_id,
-        )
+        stream_ids = _stream_ids(raw_ids, google_id)
         third_party = _get(device, 1, 2, 1) or ""
         manufacturer = None
         if isinstance(third_party, str) and third_party:
@@ -92,7 +91,8 @@ class VideoDevice:
             device_type=_get(device, 6) or "",
             nest_id=nest_ids[0] if nest_ids else None,
             manufacturer=manufacturer,
-            stream_device_id=stream_device_id or google_id,
+            stream_device_id=stream_ids[0],
+            stream_ids=stream_ids,
         )
 
 
@@ -225,19 +225,62 @@ class FoyerClient:
                 1,
                 None,
                 resolution,
+                1,
             ],
         )
         answer = _get(reply, 1)
         stream_id = _get(reply, 3)
+        response_type = _get(reply, 2)
+        join_status = _get(reply, 8)
+        if join_status not in (None, 0, "0"):
+            raise FoyerRefusedError(
+                f"JoinStream rejected the offer for {device_id}: status {join_status}"
+            )
+        if response_type not in (None, "answer"):
+            raise FoyerResponseError(
+                f"JoinStream returned {response_type!r} instead of an answer"
+            )
         if not isinstance(answer, str) or not answer:
             raise FoyerResponseError("JoinStream returned no SDP answer")
         if not isinstance(stream_id, str) or not stream_id:
             raise FoyerResponseError("JoinStream returned no stream ID")
         return {
             "sdp": answer,
-            "response_type": _get(reply, 2),
+            "response_type": response_type,
             "stream_id": stream_id,
+            "device_id": device_id,
         }
+
+    async def join_stream_with_fallback(
+        self,
+        device_ids: Iterable[str],
+        offer_sdp: str,
+    ) -> dict[str, Any]:
+        """Try each stream ID and resolution until Foyer accepts the offer."""
+        last_error: FoyerError | None = None
+        seen: set[str] = set()
+        for device_id in device_ids:
+            if not device_id or device_id in seen:
+                continue
+            seen.add(device_id)
+            for resolution in (2, 3, 1):
+                try:
+                    return await self.join_stream(
+                        device_id, offer_sdp, resolution=resolution
+                    )
+                except FoyerAuthError:
+                    raise
+                except FoyerError as err:
+                    last_error = err
+                    _LOGGER.debug(
+                        "JoinStream failed for %s at resolution %s: %s",
+                        device_id,
+                        resolution,
+                        err,
+                    )
+        if last_error is not None:
+            raise last_error
+        raise FoyerResponseError("JoinStream has no device ID to try")
 
     async def extend_stream(self, device_id: str, stream_id: str) -> bool:
         """Ask Foyer to keep a cloud live stream alive."""
@@ -263,6 +306,36 @@ class FoyerClient:
             "CameraService/SendTalkback",
             [[google_device_id], stream_id, 1 if start else 2],
         )
+
+    async def list_doorbell_events(
+        self, device_ids: Iterable[str], *, lookback_seconds: int = 90
+    ) -> list[dict[str, Any]]:
+        """Return recent doorbell presses from the camera timeline."""
+        now = int(time.time())
+        last_error: FoyerError | None = None
+        seen: set[str] = set()
+        for device_id in device_ids:
+            if not device_id or device_id in seen:
+                continue
+            seen.add(device_id)
+            try:
+                reply = await self._call(
+                    "CameraService/ListTimelinePeriods",
+                    [
+                        [device_id, [now - lookback_seconds, 0], [now, 0]],
+                        1,
+                        True,
+                    ],
+                )
+            except FoyerError as err:
+                last_error = err
+                continue
+            events = doorbell_events_from_timeline(reply)
+            if events:
+                return events
+        if last_error is not None and not seen:
+            raise last_error
+        return []
 
     async def _call(self, method: str, request: list[Any]) -> Any:
         """Call a Foyer method."""
@@ -296,6 +369,90 @@ class FoyerClient:
                 "Content-Type": _CONTENT_TYPE,
             },
         )
+
+
+_DOORBELL_EVENT_TYPES = {8, "8", "EVENT_TYPE_DOORBELL", "doorbell"}
+
+
+def _stream_ids(raw_ids: list[str], google_id: str) -> tuple[str, ...]:
+    """Prefer PHX DEVICE_ IDs, then the Google UUID."""
+    ordered: list[str] = []
+    for candidate in (
+        *(other for other in raw_ids if other.startswith(_NEST_ID_PREFIX)),
+        google_id,
+        *raw_ids,
+    ):
+        if candidate and candidate not in ordered:
+            ordered.append(candidate)
+    return tuple(ordered)
+
+
+def doorbell_events_from_timeline(reply: Any) -> list[dict[str, Any]]:
+    """Extract doorbell presses from a ListTimelinePeriods reply."""
+    events: list[dict[str, Any]] = []
+    for period in _items(reply, 2):
+        session = (
+            _get(period, 3, 1)
+            or _get(period, 4, 4)
+            or _get(period, 5, 4)
+            or _get(period, 4, 1)
+            or _get(period, 5, 1)
+            or period
+        )
+        tracks = _items(session, 6)
+        session_types = _event_types(_get(session, 7))
+        if not tracks and _is_doorbell_event(session_types):
+            start_ms = _timestamp_ms(_get(session, 4) or _get(period, 1))
+            events.append(
+                {
+                    "track_id": _get(session, 1) or "session",
+                    "start_ms": start_ms,
+                    "types": session_types,
+                }
+            )
+            continue
+        for track in tracks:
+            types = _event_types(_get(track, 4))
+            if not _is_doorbell_event(types):
+                continue
+            events.append(
+                {
+                    "track_id": _get(track, 1) or "track",
+                    "start_ms": _timestamp_ms(_get(track, 2)),
+                    "types": types,
+                }
+            )
+    events.sort(key=lambda event: event["start_ms"] or 0)
+    return events
+
+
+def _event_types(value: Any) -> list[Any]:
+    """Normalize a repeated CameraEventType field."""
+    if value is None:
+        return []
+    if isinstance(value, list):
+        return value
+    return [value]
+
+
+def _is_doorbell_event(types: list[Any]) -> bool:
+    """Return whether any event type is a doorbell press."""
+    return any(item in _DOORBELL_EVENT_TYPES for item in types)
+
+
+def _timestamp_ms(value: Any) -> int:
+    """Convert a protobuf timestamp to Unix milliseconds."""
+    if isinstance(value, list) and value:
+        seconds = value[0] or 0
+        nanos = value[1] if len(value) > 1 and value[1] else 0
+        try:
+            return int(seconds) * 1000 + int(nanos) // 1_000_000
+        except (TypeError, ValueError):
+            return 0
+    if isinstance(value, (int, float)):
+        number = int(value)
+        return number if number > 10_000_000_000 else number * 1000
+    return 0
 
 
 def _flatten_traits(state: list[Any]) -> dict[str, Any]:

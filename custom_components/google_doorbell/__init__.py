@@ -94,7 +94,7 @@ def _async_register_services(hass: HomeAssistant) -> None:
     async def start_talkback(call: ServiceCall) -> None:
         camera = _camera(call)
         if camera is None or not hasattr(camera, "async_start_talkback"):
-            return
+            raise ValueError(f"No Google Doorbell camera {entity_id}")
         await camera.async_start_talkback()
 
     async def stop_talkback(call: ServiceCall) -> None:

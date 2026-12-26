@@ -22,7 +22,7 @@ Each device gets:
 - an online `binary_sensor`
 - a doorbell `event` entity when the type is doorbell
 
-The camera entity implements native WebRTC. The frontend offer goes to Foyer `JoinStream` (`offer` / `extend` / `end`). Talkback uses `SendTalkback`.
+The camera entity implements native WebRTC. The frontend offer goes to Foyer `JoinStream` (`offer` / `extend` / `end`), trying the PHX `DEVICE_` ID first and then the Google UUID. Talkback uses `SendTalkback`. Doorbell presses come from `ListTimelinePeriods` (`EVENT_TYPE_DOORBELL`) and, if present, GetTraits markers.
 
 ## Next media path
 
@@ -42,4 +42,4 @@ Every device sets `configuration_url` to `https://home.google.com`, where Google
 
 ## Wall panel
 
-`custom:google-doorbell-panel` sits on the wall dashboard. A ring or `google_doorbell.show_panel` opens a fullscreen live view with Talk and Dismiss.
+`custom:google-doorbell-panel` sits on the wall dashboard. A ring or `google_doorbell.show_panel` opens a fullscreen live view. Talk toggles the HA WebRTC microphone and starts Foyer talkback.

@@ -76,7 +76,28 @@ class GoogleDoorbellCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             marker = ring_marker(state.raw)
             if marker is not None:
                 self.ring_markers[device_id] = marker
+        await self._async_poll_doorbell_timeline(devices)
         return {"homes": homes, "devices": devices, "states": states}
+
+    async def _async_poll_doorbell_timeline(
+        self, devices: dict[str, VideoDevice]
+    ) -> None:
+        """Read recent doorbell presses from the Foyer camera timeline."""
+        for device in devices.values():
+            if not device.is_doorbell:
+                continue
+            ids = (device.id, *(device.stream_ids or (device.stream_device_id,)))
+            try:
+                events = await self.client.list_doorbell_events(ids)
+            except FoyerError as err:
+                LOGGER.debug("Doorbell timeline failed for %s: %s", device.name, err)
+                continue
+            if not events:
+                continue
+            latest = events[-1]
+            self.ring_markers[device.id] = (
+                f"timeline:{latest['track_id']}:{latest['start_ms']}"
+            )
 
     def home_for(self, device_id: str) -> Home | None:
         """Return the home that currently lists this device."""

@@ -18,7 +18,7 @@ This repository is the first setup:
 - Client methods for Foyer `JoinStream` and `SendTalkback`, not live-verified yet
 - Fallback: open [Google Home for web](https://home.google.com), which already supports 2-way talk
 
-This branch adds native WebRTC live view, talkback services, and a wall-panel card. JoinStream and ring traits still need a live account test.
+This branch adds native WebRTC live view, talkback, doorbell timeline rings, and a wall-panel card.
 
 ## Requirements
 
@@ -70,9 +70,9 @@ camera_entity: camera.front_door
 title: Front door
 ```
 
-When the doorbell rings, the card opens a fullscreen live view. **Talk** starts Foyer talkback and opens the camera dialog so you can press **Start talking**. Enable **Settings → System → Labs → Two-way audio**. Use HTTPS, or the HA companion app.
+When the doorbell rings, the card opens a fullscreen live view. **Talk** turns on the browser microphone and starts Foyer talkback. Enable **Settings → System → Labs → Two-way audio**. Use HTTPS, or the HA companion app.
 
-To test the overlay without a real ring, press **Show on panel** or call `google_doorbell.show_panel`.
+To test the overlay without a real ring, press **Open live view** on the card, **Show on panel**, or call `google_doorbell.show_panel`.
 
 ## Talk today, without waiting for native HA talkback
 
