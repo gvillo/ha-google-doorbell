@@ -1,0 +1,41 @@
+# Architecture
+
+## Sign-in
+
+Same Google Home app flow as [ha-nest-protect#1](https://github.com/gvillo/ha-nest-protect/pull/1):
+
+1. Home Assistant calls Google `authadvice` as the Chromecast / Google Home iOS client.
+2. iOSGuard answers the device challenge. Node.js must be on `PATH`, or set `GOOGLE_DOORBELL_NODE`.
+3. The user opens the sign-in URL. Google redirects to `com.google.sso.…:/authCallback`.
+4. The Chrome extension or the Network tab captures that callback.
+5. Home Assistant stores a Google Home refresh token and the minted device ID.
+
+`home.nest.com` is not used.
+
+## Discovery
+
+`StructuresService/GetHomeGraph` lists homes. Devices whose type is `action.devices.types.DOORBELL` or `action.devices.types.CAMERA` become Home Assistant devices.
+
+Each device gets:
+
+- a `camera` entity
+- an online `binary_sensor`
+- a doorbell `event` entity when the type is doorbell
+
+The camera entity does not stream yet. Attributes record that talkback is the Foyer path and that official SDM cannot talk.
+
+## Next media path
+
+```
+HA frontend  --SDP offer-->  integration
+integration  --JoinStream-->  Foyer CameraService
+Foyer        --SDP answer-->  integration
+browser      --WebRTC------>  Google / doorbell
+user talks   --SendTalkback + uplink audio--> doorbell speaker
+```
+
+Official SDM is intentionally not the media path: its WebRTC offer must be `a=recvonly`.
+
+## Fallback
+
+Every device sets `configuration_url` to `https://home.google.com`, where Google already supports 2-way talk. An iframe of that site is blocked.

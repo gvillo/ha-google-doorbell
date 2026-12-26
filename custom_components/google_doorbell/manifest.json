@@ -1,0 +1,11 @@
+{
+  "domain": "google_doorbell",
+  "name": "Google Doorbell",
+  "codeowners": ["@gvillo"],
+  "config_flow": true,
+  "documentation": "https://github.com/gvillo/ha-google-doorbell",
+  "iot_class": "cloud_polling",
+  "issue_tracker": "https://github.com/gvillo/ha-google-doorbell/issues",
+  "requirements": [],
+  "version": "0.1.0"
+}
