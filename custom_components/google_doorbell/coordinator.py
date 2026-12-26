@@ -86,7 +86,7 @@ class GoogleDoorbellCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         for device in devices.values():
             if not device.is_doorbell:
                 continue
-            ids = (device.id, *(device.stream_ids or (device.stream_device_id,)))
+            ids = (*(device.stream_ids or (device.stream_device_id,)), device.id)
             try:
                 events = await self.client.list_doorbell_events(ids)
             except FoyerError as err:

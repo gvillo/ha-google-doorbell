@@ -98,7 +98,14 @@ class GoogleDoorbellCamera(GoogleDoorbellEntity, Camera):
         client = self.coordinator.client
         stream_ids = device.stream_ids or (device.stream_device_id, device.id)
         try:
-            await client.send_camera_view_intent(device.id)
+            await client.send_camera_view_intent((device.id, *stream_ids))
+        except FoyerError as err:
+            LOGGER.warning(
+                "Camera wake failed for %s, trying JoinStream anyway: %s",
+                device.name,
+                err,
+            )
+        try:
             answer = await client.join_stream_with_fallback(stream_ids, offer_sdp)
         except FoyerError as err:
             self._last_error = str(err)
@@ -138,7 +145,11 @@ class GoogleDoorbellCamera(GoogleDoorbellEntity, Camera):
     async def async_wake(self) -> None:
         """Wake a battery doorbell before the panel opens live view."""
         try:
-            await self.coordinator.client.send_camera_view_intent(self.device.id)
+            device = self.device
+            stream_ids = device.stream_ids or (device.stream_device_id, device.id)
+            await self.coordinator.client.send_camera_view_intent(
+                (device.id, *stream_ids)
+            )
         except FoyerError as err:
             LOGGER.debug("Camera wake failed for %s: %s", self.device.name, err)
 
@@ -151,7 +162,7 @@ class GoogleDoorbellCamera(GoogleDoorbellEntity, Camera):
             return
         try:
             await self.coordinator.client.send_talkback(
-                self.device.id, session["stream_id"], start=True
+                self._talkback_ids(), session["stream_id"], start=True
             )
         except FoyerError as err:
             raise HomeAssistantError(f"Talkback failed: {err}") from err
@@ -164,11 +175,17 @@ class GoogleDoorbellCamera(GoogleDoorbellEntity, Camera):
             return
         try:
             await self.coordinator.client.send_talkback(
-                self.device.id, session["stream_id"], start=False
+                self._talkback_ids(), session["stream_id"], start=False
             )
         except FoyerError as err:
             LOGGER.debug("Talkback stop failed: %s", err)
         session["talking"] = False
+
+    def _talkback_ids(self) -> tuple[str, ...]:
+        """Return Google UUID and stream IDs that talkback can target."""
+        device = self.device
+        ids = [device.id, *(device.stream_ids or (device.stream_device_id,))]
+        return tuple(dict.fromkeys(item for item in ids if item))
 
     def _session_for(self, session_id: str | None) -> dict[str, Any] | None:
         """Return one session, or the newest active session."""
@@ -205,7 +222,9 @@ class GoogleDoorbellCamera(GoogleDoorbellEntity, Camera):
         stream_id = session["stream_id"]
         if session.get("talking"):
             try:
-                await client.send_talkback(self.device.id, stream_id, start=False)
+                await client.send_talkback(
+                    self._talkback_ids(), stream_id, start=False
+                )
             except FoyerError as err:
                 LOGGER.debug("Talkback stop failed: %s", err)
         try:

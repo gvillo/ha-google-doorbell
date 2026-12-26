@@ -18,6 +18,7 @@ from typing import TYPE_CHECKING, Any
 from .auth import (
     AccessToken,
     FoyerAuthError,
+    FoyerError,
     FoyerRefusedError,
     FoyerResponseError,
     post,
@@ -196,12 +197,40 @@ class FoyerClient:
             )
         return states
 
-    async def send_camera_view_intent(self, google_device_id: str) -> None:
-        """Wake the camera before joining a live stream."""
-        await self._call(
-            "CameraService/SendCameraViewIntent",
-            [[[google_device_id], 1]],
-        )
+    async def send_camera_view_intent(
+        self, device_ids: str | Iterable[str]
+    ) -> None:
+        """Wake the camera before joining a live stream.
+
+        Live Foyer parses this RPC as repeated metadata entries. Each entry
+        needs a DeviceId message, not a bare UUID string. The previous body
+        ``[[[uuid], 1]]`` made Google read ``metadata[0].device_id`` as that
+        string and ``metadata[1]`` as the integer command.
+        """
+        ids = (device_ids,) if isinstance(device_ids, str) else tuple(device_ids)
+        last_error: FoyerError | None = None
+        seen: set[str] = set()
+        for device_id in ids:
+            if not device_id or device_id in seen:
+                continue
+            seen.add(device_id)
+            for request in camera_view_intent_requests(device_id):
+                try:
+                    await self._call("CameraService/SendCameraViewIntent", request)
+                    return
+                except FoyerAuthError:
+                    raise
+                except FoyerError as err:
+                    last_error = err
+                    _LOGGER.debug(
+                        "SendCameraViewIntent failed for %s with %s: %s",
+                        device_id,
+                        request,
+                        err,
+                    )
+        if last_error is not None:
+            raise last_error
+        raise FoyerResponseError("SendCameraViewIntent has no device ID to try")
 
     async def join_stream(
         self,
@@ -299,13 +328,42 @@ class FoyerClient:
         )
 
     async def send_talkback(
-        self, google_device_id: str, stream_id: str, *, start: bool
+        self,
+        google_device_id: str | Iterable[str],
+        stream_id: str,
+        *,
+        start: bool,
     ) -> None:
         """Ask Foyer to start or stop talkback on an active stream."""
-        await self._call(
-            "CameraService/SendTalkback",
-            [[google_device_id], stream_id, 1 if start else 2],
+        ids = (
+            (google_device_id,)
+            if isinstance(google_device_id, str)
+            else tuple(google_device_id)
         )
+        last_error: FoyerError | None = None
+        seen: set[str] = set()
+        command = 1 if start else 2
+        for device_id in ids:
+            if not device_id or device_id in seen:
+                continue
+            seen.add(device_id)
+            for request in talkback_requests(device_id, stream_id, command):
+                try:
+                    await self._call("CameraService/SendTalkback", request)
+                    return
+                except FoyerAuthError:
+                    raise
+                except FoyerError as err:
+                    last_error = err
+                    _LOGGER.debug(
+                        "SendTalkback failed for %s with %s: %s",
+                        device_id,
+                        request,
+                        err,
+                    )
+        if last_error is not None:
+            raise last_error
+        raise FoyerResponseError("SendTalkback has no device ID to try")
 
     async def list_doorbell_events(
         self, device_ids: Iterable[str], *, lookback_seconds: int = 90
@@ -321,20 +379,18 @@ class FoyerClient:
             try:
                 reply = await self._call(
                     "CameraService/ListTimelinePeriods",
-                    [
-                        [device_id, [now - lookback_seconds, 0], [now, 0]],
-                        1,
-                        True,
-                    ],
+                    timeline_request(device_id, now - lookback_seconds, now),
                 )
+            except FoyerAuthError:
+                raise
             except FoyerError as err:
                 last_error = err
                 continue
             events = doorbell_events_from_timeline(reply)
             if events:
                 return events
-        if last_error is not None and not seen:
-            raise last_error
+        if last_error is not None:
+            _LOGGER.debug("ListTimelinePeriods failed: %s", last_error)
         return []
 
     async def _call(self, method: str, request: list[Any]) -> Any:
@@ -372,6 +428,38 @@ class FoyerClient:
 
 
 _DOORBELL_EVENT_TYPES = {8, "8", "EVENT_TYPE_DOORBELL", "doorbell"}
+
+
+def camera_view_intent_requests(device_id: str) -> tuple[list[Any], ...]:
+    """Return SendCameraViewIntent bodies, most likely encoding first.
+
+    DeviceId is a message. googleUuid / id is field 1, so the JSON+protobuf
+    form is ``[device_id]``. The outer list is the repeated metadata field.
+    """
+    return (
+        [[[[device_id], 1]]],
+        [[[[device_id], [1]]]],
+    )
+
+
+def talkback_requests(
+    device_id: str, stream_id: str, command: int
+) -> tuple[list[Any], ...]:
+    """Return SendTalkback bodies for StringValue and DeviceId encodings."""
+    return (
+        [[device_id], stream_id, command],
+        [[[device_id]], stream_id, command],
+        [[device_id], stream_id, [command]],
+    )
+
+
+def timeline_request(device_id: str, start_seconds: int, end_seconds: int) -> list[Any]:
+    """Return a ListTimelinePeriods body."""
+    return [
+        [device_id, [start_seconds, 0], [end_seconds, 0]],
+        1,
+        True,
+    ]
 
 
 def _stream_ids(raw_ids: list[str], google_id: str) -> tuple[str, ...]:

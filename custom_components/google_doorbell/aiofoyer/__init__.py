@@ -17,7 +17,10 @@ from .client import (
     FoyerClient,
     Home,
     VideoDevice,
+    camera_view_intent_requests,
     doorbell_events_from_timeline,
+    talkback_requests,
+    timeline_request,
 )
 
 __all__ = [
@@ -34,6 +37,9 @@ __all__ = [
     "Login",
     "Tokens",
     "VideoDevice",
+    "camera_view_intent_requests",
     "doorbell_events_from_timeline",
+    "talkback_requests",
+    "timeline_request",
     "start_login",
 ]
