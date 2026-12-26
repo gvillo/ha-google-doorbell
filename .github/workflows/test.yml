@@ -11,11 +11,15 @@ jobs:
   unit:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
-        with:
-          # This repository uses SHA-256 object IDs. Check out the branch name
-          # so Actions does not depend on fetching a merge SHA.
-          ref: ${{ github.head_ref || github.ref_name }}
+      - name: Check out SHA-256 repository
+        env:
+          TOKEN: ${{ github.token }}
+          REF: ${{ github.head_ref || github.ref_name }}
+        run: |
+          git init --object-format=sha256 .
+          git remote add origin "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          git fetch --depth=1 origin "${REF}"
+          git checkout --detach FETCH_HEAD
       - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
