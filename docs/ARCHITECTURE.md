@@ -22,7 +22,7 @@ Each device gets:
 - an online `binary_sensor`
 - a doorbell `event` entity when the type is doorbell
 
-The camera entity does not stream yet. Attributes record that talkback is the Foyer path and that official SDM cannot talk.
+The camera entity implements native WebRTC. The frontend offer goes to Foyer `JoinStream` (`offer` / `extend` / `end`). Talkback uses `SendTalkback`.
 
 ## Next media path
 
@@ -39,3 +39,7 @@ Official SDM is intentionally not the media path: its WebRTC offer must be `a=re
 ## Fallback
 
 Every device sets `configuration_url` to `https://home.google.com`, where Google already supports 2-way talk. An iframe of that site is blocked.
+
+## Wall panel
+
+`custom:google-doorbell-panel` sits on the wall dashboard. A ring or `google_doorbell.show_panel` opens a fullscreen live view with Talk and Dismiss.

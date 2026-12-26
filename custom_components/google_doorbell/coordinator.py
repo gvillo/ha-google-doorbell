@@ -19,6 +19,7 @@ from .aiofoyer import (
     VideoDevice,
 )
 from .const import CONF_HOMES, DOMAIN, LOGGER, SCAN_INTERVAL_SECONDS
+from .rings import ring_marker
 
 
 class GoogleDoorbellCoordinator(DataUpdateCoordinator[dict[str, Any]]):
@@ -40,6 +41,7 @@ class GoogleDoorbellCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         )
         self.client = client
         self.entry = entry
+        self.ring_markers: dict[str, str] = {}
 
     @property
     def devices(self) -> dict[str, VideoDevice]:
@@ -70,6 +72,10 @@ class GoogleDoorbellCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             raise ConfigEntryAuthFailed(str(err)) from err
         except FoyerError as err:
             raise UpdateFailed(str(err)) from err
+        for device_id, state in states.items():
+            marker = ring_marker(state.raw)
+            if marker is not None:
+                self.ring_markers[device_id] = marker
         return {"homes": homes, "devices": devices, "states": states}
 
     def home_for(self, device_id: str) -> Home | None:

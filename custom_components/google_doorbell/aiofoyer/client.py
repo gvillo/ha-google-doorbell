@@ -53,6 +53,7 @@ class VideoDevice:
     device_type: str
     nest_id: str | None
     manufacturer: str | None
+    stream_device_id: str
 
     @property
     def is_doorbell(self) -> bool:
@@ -63,17 +64,27 @@ class VideoDevice:
     def from_reply(cls, device: list[Any], room: str | None) -> VideoDevice:
         """Read a device from a GetHomeGraph reply."""
         ids = [_get(other, 2) for other in _items(device, 39, 1)]
+        raw_ids = [
+            str(other)
+            for other in (*ids, _get(device, 1, 2, 2))
+            if other
+        ]
         nest_ids = [
             other.removeprefix(_NEST_ID_PREFIX)
-            for other in (*ids, _get(device, 1, 2, 2))
-            if other and str(other).startswith(_NEST_ID_PREFIX)
+            for other in raw_ids
+            if other.startswith(_NEST_ID_PREFIX)
         ]
+        google_id = _get(device, 1, 1)
+        stream_device_id = next(
+            (other for other in raw_ids if other.startswith(_NEST_ID_PREFIX)),
+            google_id,
+        )
         third_party = _get(device, 1, 2, 1) or ""
         manufacturer = None
         if isinstance(third_party, str) and third_party:
             manufacturer = third_party.split(".", 1)[0]
         return cls(
-            id=_get(device, 1, 1),
+            id=google_id,
             name=_get(device, 4) or "",
             room=room,
             model=_get(device, 17, 2) or None,
@@ -81,6 +92,7 @@ class VideoDevice:
             device_type=_get(device, 6) or "",
             nest_id=nest_ids[0] if nest_ids else None,
             manufacturer=manufacturer,
+            stream_device_id=stream_device_id or google_id,
         )
 
 
@@ -184,46 +196,72 @@ class FoyerClient:
             )
         return states
 
+    async def send_camera_view_intent(self, google_device_id: str) -> None:
+        """Wake the camera before joining a live stream."""
+        await self._call(
+            "CameraService/SendCameraViewIntent",
+            [[[google_device_id], 1]],
+        )
+
     async def join_stream(
         self,
         device_id: str,
         offer_sdp: str,
         *,
-        command: str = "start",
-        stream_id: str = "",
         resolution: int = 2,
     ) -> dict[str, Any]:
-        """Start, extend or stop a Foyer WebRTC session.
+        """Send a WebRTC offer and return the Foyer answer.
 
-        Field order matches CameraService.JoinStream. This is unofficial and
-        unverified against a live doorbell in this repository.
+        Command names follow homebridge-nest-accfactory: offer, extend, end.
         """
         reply = await self._call(
             "CameraService/JoinStream",
             [
                 offer_sdp,
                 device_id,
-                command,
-                stream_id or None,
+                "offer",
+                None,
                 False,
                 1,
                 None,
                 resolution,
             ],
         )
+        answer = _get(reply, 1)
+        stream_id = _get(reply, 3)
+        if not isinstance(answer, str) or not answer:
+            raise FoyerResponseError("JoinStream returned no SDP answer")
+        if not isinstance(stream_id, str) or not stream_id:
+            raise FoyerResponseError("JoinStream returned no stream ID")
         return {
-            "sdp": _get(reply, 1),
+            "sdp": answer,
             "response_type": _get(reply, 2),
-            "stream_id": _get(reply, 3),
+            "stream_id": stream_id,
         }
 
+    async def extend_stream(self, device_id: str, stream_id: str) -> bool:
+        """Ask Foyer to keep a cloud live stream alive."""
+        reply = await self._call(
+            "CameraService/JoinStream",
+            [None, device_id, "extend", stream_id],
+        )
+        # STATUS_STREAM_EXTENDED = 1
+        return _get(reply, 5) in (1, "STATUS_STREAM_EXTENDED")
+
+    async def end_stream(self, device_id: str, stream_id: str) -> None:
+        """End a live stream session."""
+        await self._call(
+            "CameraService/JoinStream",
+            [None, device_id, "end", stream_id, None, None, 2],
+        )
+
     async def send_talkback(
-        self, device_id: str, stream_id: str, *, start: bool
+        self, google_device_id: str, stream_id: str, *, start: bool
     ) -> None:
         """Ask Foyer to start or stop talkback on an active stream."""
         await self._call(
             "CameraService/SendTalkback",
-            [device_id, stream_id, 1 if start else 2],
+            [[google_device_id], stream_id, 1 if start else 2],
         )
 
     async def _call(self, method: str, request: list[Any]) -> Any:

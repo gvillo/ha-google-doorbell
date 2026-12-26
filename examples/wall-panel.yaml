@@ -1,0 +1,14 @@
+# Add this card to the wall-panel dashboard.
+# The integration serves the card JS automatically after a restart.
+# If the card is missing, add this resource:
+#   url: /google_doorbell/google-doorbell-panel.js
+#   type: module
+
+type: custom:google-doorbell-panel
+camera_entity: camera.front_door
+title: Front door
+
+# Optional test without waiting for a real ring:
+# action: google_doorbell.show_panel
+# data:
+#   camera_entity_id: camera.front_door

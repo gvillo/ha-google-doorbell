@@ -18,7 +18,7 @@ This repository is the first setup:
 - Client methods for Foyer `JoinStream` and `SendTalkback`, not live-verified yet
 - Fallback: open [Google Home for web](https://home.google.com), which already supports 2-way talk
 
-Live video and talkback inside Home Assistant are the next implementation step.
+This branch adds native WebRTC live view, talkback services, and a wall-panel card. JoinStream and ring traits still need a live account test.
 
 ## Requirements
 
@@ -54,10 +54,25 @@ Home Assistant stores a Google Home refresh token in its configuration and backu
 
 For each doorbell or camera Google Home returns:
 
-- Camera entity (placeholder until Foyer live view lands)
+- Camera entity with native WebRTC live view
 - Online binary sensor
-- Doorbell event entity (ring mapping still pending)
+- Doorbell event entity
+- **Show on panel** button
 - Device configuration URL pointing at Google Home for web
+
+## Wall panel
+
+Add this card to the wall-panel dashboard:
+
+```yaml
+type: custom:google-doorbell-panel
+camera_entity: camera.front_door
+title: Front door
+```
+
+When the doorbell rings, the card opens a fullscreen live view. **Talk** starts Foyer talkback and opens the camera dialog so you can press **Start talking**. Enable **Settings → System → Labs → Two-way audio**. Use HTTPS, or the HA companion app.
+
+To test the overlay without a real ring, press **Show on panel** or call `google_doorbell.show_panel`.
 
 ## Talk today, without waiting for native HA talkback
 
