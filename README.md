@@ -20,7 +20,7 @@ This repository is the first setup:
 - Client methods for Foyer `JoinStream` and `SendTalkback`, not live-verified yet
 - Fallback: open [Google Home for web](https://home.google.com), which already supports 2-way talk
 
-Current support is cameras and doorbells: native WebRTC live view, talkback, and doorbell timeline rings. Version 0.4.0 renames the integration to Google Smart Home and keeps the `google_doorbell` domain.
+Current support is cameras and doorbells: native WebRTC live view, talkback, and doorbell timeline rings. Version 0.4.0 renames the integration to Google Smart Home and keeps the `google_doorbell` domain. Version 0.4.1 replaces the brand icon with an original house mark.
 
 ## Requirements
 
