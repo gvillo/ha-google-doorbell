@@ -1,4 +1,4 @@
-Google Doorbell for Home Assistant
+Google Smart Home for Home Assistant
 
 This repository reuses the Google Home sign-in flow from
 https://github.com/gvillo/ha-nest-protect/pull/1, which itself builds on
