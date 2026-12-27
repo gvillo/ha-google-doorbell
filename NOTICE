@@ -1,0 +1,13 @@
+Google Smart Home for Home Assistant
+
+This repository reuses the Google Home sign-in flow from
+https://github.com/gvillo/ha-nest-protect/pull/1, which itself builds on
+iMicknl/ha-nest-protect and the iOSGuard challenge runtime from
+nest-google-home-signin (Apache License 2.0).
+
+The vendored iOSGuard files under
+custom_components/google_doorbell/aiofoyer/iosguard/ keep their Apache-2.0
+LICENSE and NOTICE.
+
+Foyer field numbers follow the community schema published by
+homebridge-nest-accfactory.

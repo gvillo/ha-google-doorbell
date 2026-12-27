@@ -1,0 +1,19 @@
+start_talkback:
+  name: Start talkback
+  description: Tell the doorbell to play microphone audio from the active live view.
+  fields:
+    camera_entity_id:
+      required: true
+      selector:
+        entity:
+          domain: camera
+
+stop_talkback:
+  name: Stop talkback
+  description: Stop doorbell talkback.
+  fields:
+    camera_entity_id:
+      required: true
+      selector:
+        entity:
+          domain: camera

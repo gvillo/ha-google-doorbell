@@ -1,0 +1,58 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Google Smart Home",
+        "description": "Sign in as the Google Home app, the same flow as ha-nest-protect. Use the Chrome extension to capture the callback, or paste the callback yourself.\n\nThis uses an unofficial Google service. Google can change or block it at any time.",
+        "data": {
+          "method": "Method"
+        }
+      },
+      "google_home": {
+        "title": "Enter the callback manually",
+        "description": "Sign in as the Google Home app.\n\nA normal browser window is enough. If Google rejects the sign-in, try again in a private / Incognito window.\n\n1. Open this link: [Sign in to Google Home]({login_url})\n2. Open Developer Tools and select the Network tab.\n3. Sign in with the Google account that has your doorbells, and allow access.\n4. On desktop the Google page can stay stuck on loading. That is normal: Google tries to open the Google Home app with `com.google.sso.…`.\n5. Copy the Location value that starts with `com.google.sso.` and contains `authCallback`, then paste it here within a few minutes.\n\nDo not share this value. It gives access to your Google Home account.",
+        "data": {
+          "redirect": "Callback"
+        }
+      },
+      "google_home_extension": {
+        "title": "Sign in with the extension",
+        "description": "Sign in as the Google Home app.\n\n1. Load the Google Smart Home Auth Helper extension from `chrome_extension/`.\n2. Click the extension icon, then **Capture Google Home callback**.\n3. Open this link: [Sign in to Google Home]({login_url})\n4. Sign in with the Google account that has your doorbells, and allow access.\n5. When the page stays on loading, open the extension again, copy the callback, and paste it here.\n\nIf Google rejects the sign-in, enable Allow in Incognito and try again in a private window.",
+        "data": {
+          "redirect": "Callback"
+        }
+      },
+      "homes": {
+        "title": "Choose your homes",
+        "description": "This Google account has more than one home. Choose the homes whose doorbells and cameras should appear in Home Assistant.",
+        "data": {
+          "homes": "Homes"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Failed to connect",
+      "invalid_redirect": "Google didn't accept that value. Open the sign-in page again from this form, sign in, and copy the whole Location value.",
+      "unknown": "Unexpected error",
+      "no_devices": "Google Home lists no doorbells or cameras for this account.",
+      "no_homes_selected": "Select at least one home."
+    },
+    "abort": {
+      "already_configured": "This Google account is already configured",
+      "wrong_account": "The credentials belong to a different Google account than the one configured."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Google Smart Home options",
+        "data": {
+          "homes": "Homes"
+        }
+      }
+    },
+    "error": {
+      "no_homes_selected": "Select at least one home."
+    }
+  }
+}
