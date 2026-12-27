@@ -1,11 +1,16 @@
 {
   "domain": "google_doorbell",
   "name": "Google Smart Home",
+  "categories": [
+    "security_safety.cameras",
+    "security_safety.doorbells_intercoms"
+  ],
   "codeowners": ["@gvillo"],
   "config_flow": true,
-  "documentation": "https://github.com/gvillo/ha-google-doorbell",
+  "connectivity": ["cloud"],
+  "documentation": "https://github.com/gvillo/ha-google-smart-home",
   "iot_class": "cloud_polling",
-  "issue_tracker": "https://github.com/gvillo/ha-google-doorbell/issues",
+  "issue_tracker": "https://github.com/gvillo/ha-google-smart-home/issues",
   "requirements": [],
   "version": "0.4.3"
 }

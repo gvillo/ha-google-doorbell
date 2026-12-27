@@ -31,13 +31,23 @@ Current support is Nest Doorbell (battery), Nest Doorbell (wired, 3rd gen), Nest
 
 ## Installation
 
+<!-- ha-marketplace:exclude-start -->
+[![Open your Home Assistant instance and open a repository in the Marketplace.](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=gvillo&repository=ha-google-smart-home&category=integration)
+
+### Marketplace
+
+Add this repository from the link above, or in the Marketplace with **Add from link**:
+
+- Owner: `gvillo`
+- Repository: `ha-google-smart-home`
+- Category: Integration
+
+Then install **Google Smart Home**.
+
 ### Manual
 
 Copy `custom_components/google_doorbell` into your Home Assistant `custom_components` folder and restart.
-
-### HACS
-
-Add this repository as a custom repository, install **Google Smart Home**, then restart.
+<!-- ha-marketplace:exclude-end -->
 
 ## Authentication
 
