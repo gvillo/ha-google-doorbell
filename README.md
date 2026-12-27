@@ -2,7 +2,7 @@
 
 Home Assistant custom integration for Google Nest and Google Home devices, signed in as the **Google Home** app.
 
-The Home Assistant domain is still `google_doorbell` so existing installs keep their config entry. The product name is **Google Smart Home**. The long-term scope is the Google connected-home catalog, not only cameras and doorbells. See [docs/ROADMAP.md](docs/ROADMAP.md).
+The Home Assistant domain is still `google_doorbell` so existing installs keep their config entry. The product name is **Google Smart Home**. The long-term scope is the Google Store connected-home catalog: Nest Doorbell, Nest Cam, Nest Hub Max, Nest Learning Thermostat, Nest Thermostat, First Alert SC5, Yale Smart Lock with Matter, Google Home Speaker, Nest Hub, Google TV Streamer, and Nest Wifi Pro. See [docs/ROADMAP.md](docs/ROADMAP.md).
 
 The sign-in is the same unofficial Google Home flow as [ha-nest-protect#1](https://github.com/gvillo/ha-nest-protect/pull/1): iOSGuard device check, browser login, callback capture, Foyer API. `home.nest.com` is not used.
 
@@ -20,7 +20,7 @@ This repository is the first setup:
 - Client methods for Foyer `JoinStream` and `SendTalkback`, not live-verified yet
 - Fallback: open [Google Home for web](https://home.google.com), which already supports 2-way talk
 
-Current support is cameras and doorbells: native WebRTC live view, talkback, and doorbell timeline rings. Version 0.4.0 renames the integration to Google Smart Home and keeps the `google_doorbell` domain. Version 0.4.3 uses a brand icon with a doorbell, a camera, and a thermostat.
+Current support is Nest Doorbell (battery), Nest Doorbell (wired, 3rd gen), Nest Cam Indoor (wired, 3rd gen), Nest Cam Outdoor (wired, 2nd gen), Nest Cam (battery), Nest Cam with floodlight, and the Nest Hub Max camera: native WebRTC live view, talkback, and doorbell timeline rings. Version 0.4.0 renames the integration to Google Smart Home and keeps the `google_doorbell` domain. The brand icon is an overlapping collage of Google Store product photos.
 
 ## Requirements
 

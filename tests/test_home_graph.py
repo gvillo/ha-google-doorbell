@@ -9,7 +9,7 @@ def _device(
     device_type: str,
     *,
     nest_id: str | None = None,
-    model: str | None = "Nest Doorbell",
+    model: str | None = "Nest Doorbell (battery)",
 ) -> list:
     """Build a sparse JSON+protobuf device message."""
     third_party = ["nest", nest_id] if nest_id else None
@@ -27,7 +27,9 @@ def _device(
 
 def test_discovers_doorbell_and_camera_and_ignores_protect() -> None:
     doorbell = _device("db-1", "Front door", client.DOORBELL_TYPE, nest_id="abc")
-    camera = _device("cam-1", "Yard", client.CAMERA_TYPE, model="Nest Cam")
+    camera = _device(
+        "cam-1", "Yard", client.CAMERA_TYPE, model="Nest Cam Indoor (wired, 3rd gen)"
+    )
     protect = _device("p-1", "Hall", "action.devices.types.SMOKE_DETECTOR")
     home = [None] * 7
     home[0] = "home-1"
@@ -46,7 +48,7 @@ def test_discovers_doorbell_and_camera_and_ignores_protect() -> None:
     assert by_id["db-1"].stream_ids[0] == "DEVICE_abc"
     assert "db-1" in by_id["db-1"].stream_ids
     assert by_id["cam-1"].is_doorbell is False
-    assert by_id["cam-1"].model == "Nest Cam"
+    assert by_id["cam-1"].model == "Nest Cam Indoor (wired, 3rd gen)"
     assert by_id["cam-1"].stream_device_id == "cam-1"
 
 

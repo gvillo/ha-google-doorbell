@@ -1,6 +1,6 @@
 # Architecture
 
-The integration is named Google Smart Home. The Home Assistant domain remains `google_doorbell` until a config-entry migration exists. Current platforms cover cameras and doorbells. Other Google connected-home devices are listed in [ROADMAP.md](ROADMAP.md).
+The integration is named Google Smart Home. The Home Assistant domain remains `google_doorbell` until a config-entry migration exists. Current platforms cover Nest Doorbell, Nest Cam, and the Nest Hub Max camera. The rest of the Google Store connected-home products are listed in [ROADMAP.md](ROADMAP.md).
 
 ## Sign-in
 
