@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
-  "name": "Google Doorbell Auth Helper",
+  "name": "Google Smart Home Auth Helper",
   "version": "0.1.0",
-  "description": "Capture the Google Home sign-in callback for the ha-google-doorbell Home Assistant integration",
+  "description": "Capture the Google Home sign-in callback for the Google Smart Home Home Assistant integration",
   "browser_specific_settings": {
     "gecko": {
       "id": "google-doorbell-auth-helper@gvillo",

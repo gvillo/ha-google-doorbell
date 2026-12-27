@@ -1,5 +1,7 @@
 # Architecture
 
+The integration is named Google Smart Home. The Home Assistant domain remains `google_doorbell` until a config-entry migration exists. Current platforms cover cameras and doorbells. Other Google connected-home devices are listed in [ROADMAP.md](ROADMAP.md).
+
 ## Sign-in
 
 Same Google Home app flow as [ha-nest-protect#1](https://github.com/gvillo/ha-nest-protect/pull/1):

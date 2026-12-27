@@ -2,7 +2,7 @@
   "config": {
     "step": {
       "user": {
-        "title": "Google Doorbell",
+        "title": "Google Smart Home",
         "description": "Sign in as the Google Home app, the same flow as ha-nest-protect. Use the Chrome extension to capture the callback, or paste the callback yourself.\n\nThis uses an unofficial Google service. Google can change or block it at any time.",
         "data": {
           "method": "Method"
@@ -17,7 +17,7 @@
       },
       "google_home_extension": {
         "title": "Sign in with the extension",
-        "description": "Sign in as the Google Home app.\n\n1. Load the Google Doorbell Auth Helper extension from `chrome_extension/`.\n2. Click the extension icon, then **Capture Google Home callback**.\n3. Open this link: [Sign in to Google Home]({login_url})\n4. Sign in with the Google account that has your doorbells, and allow access.\n5. When the page stays on loading, open the extension again, copy the callback, and paste it here.\n\nIf Google rejects the sign-in, enable Allow in Incognito and try again in a private window.",
+        "description": "Sign in as the Google Home app.\n\n1. Load the Google Smart Home Auth Helper extension from `chrome_extension/`.\n2. Click the extension icon, then **Capture Google Home callback**.\n3. Open this link: [Sign in to Google Home]({login_url})\n4. Sign in with the Google account that has your doorbells, and allow access.\n5. When the page stays on loading, open the extension again, copy the callback, and paste it here.\n\nIf Google rejects the sign-in, enable Allow in Incognito and try again in a private window.",
         "data": {
           "redirect": "Callback"
         }
@@ -45,7 +45,7 @@
   "options": {
     "step": {
       "init": {
-        "title": "Google Doorbell options",
+        "title": "Google Smart Home options",
         "data": {
           "homes": "Homes"
         }

@@ -1,5 +1,5 @@
 # Native Home Assistant more-info is enough: live view + Start talking.
-# Replace camera.front_door with the Google Doorbell camera entity.
+# Replace camera.front_door with the Google Smart Home camera entity.
 # Do not use an official Nest SDM camera.
 
 # Dashboard button:

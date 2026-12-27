@@ -1,4 +1,4 @@
-"""Constants for the Google Doorbell integration."""
+"""Constants for the Google Smart Home integration."""
 
 from __future__ import annotations
 

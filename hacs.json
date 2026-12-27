@@ -1,5 +1,5 @@
 {
-  "name": "Google Doorbell",
+  "name": "Google Smart Home",
   "domains": ["binary_sensor", "camera", "event"],
   "homeassistant": "2026.11.0",
   "render_readme": true,

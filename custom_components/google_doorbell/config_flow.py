@@ -1,4 +1,4 @@
-"""Config flow for Google Doorbell."""
+"""Config flow for Google Smart Home."""
 
 from __future__ import annotations
 
@@ -174,7 +174,7 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         entry = self._entry_being_updated()
         if entry is None:
             self._abort_if_unique_id_configured()
-            title = f"Google Doorbell ({email})"
+            title = f"Google Smart Home ({email})"
             if len(self._homes) > 1:
                 self._pending_entry = (title, data)
                 return await self.async_step_homes()

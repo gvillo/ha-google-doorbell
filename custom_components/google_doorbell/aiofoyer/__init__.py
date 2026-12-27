@@ -1,4 +1,4 @@
-"""Google Home Foyer client used by the Google Doorbell integration."""
+"""Google Home Foyer client used by the Google Smart Home integration."""
 
 from .auth import (
     FoyerAuthError,

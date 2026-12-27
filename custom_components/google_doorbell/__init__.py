@@ -1,4 +1,4 @@
-"""Google Doorbell integration for Home Assistant."""
+"""Google Smart Home integration for Home Assistant."""
 
 from __future__ import annotations
 
@@ -22,7 +22,7 @@ SERVICE_CAMERA = vol.Schema({vol.Required("camera_entity_id"): cv.entity_id})
 async def async_setup_entry(
     hass: HomeAssistant, entry: GoogleDoorbellConfigEntry
 ) -> bool:
-    """Set up Google Doorbell from a config entry."""
+    """Set up Google Smart Home from a config entry."""
     session = async_create_clientsession(hass)
     client = FoyerClient(
         session,
@@ -65,7 +65,7 @@ def _async_register_services(hass: HomeAssistant) -> None:
     async def start_talkback(call: ServiceCall) -> None:
         camera = _camera(call)
         if camera is None or not hasattr(camera, "async_start_talkback"):
-            raise ValueError(f"No Google Doorbell camera {call.data['camera_entity_id']}")
+            raise ValueError(f"No Google Smart Home camera {call.data['camera_entity_id']}")
         await camera.async_start_talkback()
 
     async def stop_talkback(call: ServiceCall) -> None:

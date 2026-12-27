@@ -1,6 +1,8 @@
-# Google Doorbell for Home Assistant
+# Google Smart Home for Home Assistant
 
-Home Assistant custom integration for Google / Nest doorbells and cameras, signed in as the **Google Home** app.
+Home Assistant custom integration for Google Nest and Google Home devices, signed in as the **Google Home** app.
+
+The Home Assistant domain is still `google_doorbell` so existing installs keep their config entry. The product name is **Google Smart Home**. The long-term scope is the Google connected-home catalog, not only cameras and doorbells. See [docs/ROADMAP.md](docs/ROADMAP.md).
 
 The sign-in is the same unofficial Google Home flow as [ha-nest-protect#1](https://github.com/gvillo/ha-nest-protect/pull/1): iOSGuard device check, browser login, callback capture, Foyer API. `home.nest.com` is not used.
 
@@ -18,7 +20,7 @@ This repository is the first setup:
 - Client methods for Foyer `JoinStream` and `SendTalkback`, not live-verified yet
 - Fallback: open [Google Home for web](https://home.google.com), which already supports 2-way talk
 
-This branch adds native WebRTC live view, talkback, and doorbell timeline rings. Version 0.3.1 wraps `SendCameraViewIntent` `DeviceId` values as messages and continues to `JoinStream` if wake fails. Version 0.3.2 ships the integration icon and logo in `brand/`. Version 0.3.3 uses the native camera more-info dialog for live view and talk.
+Current support is cameras and doorbells: native WebRTC live view, talkback, and doorbell timeline rings. Version 0.4.0 renames the integration to Google Smart Home and keeps the `google_doorbell` domain.
 
 ## Requirements
 
@@ -35,7 +37,7 @@ Copy `custom_components/google_doorbell` into your Home Assistant `custom_compon
 
 ### HACS
 
-Add this repository as a custom repository, install **Google Doorbell**, then restart.
+Add this repository as a custom repository, install **Google Smart Home**, then restart.
 
 ## Authentication
 
@@ -63,7 +65,7 @@ Open the camera entity to get the native Home Assistant more-info dialog: live v
 
 ## Wall panel and phone
 
-Use the Google Doorbell camera entity from **Settings → Devices & services → Google Doorbell**. Do not use an official Nest SDM camera.
+Use the Google Smart Home camera entity from **Settings → Devices & services → Google Smart Home**. Do not use an official Nest SDM camera.
 
 Dashboard button that opens the doorbell camera:
 
@@ -78,7 +80,7 @@ tap_action:
   entity: camera.front_door
 ```
 
-Replace `camera.front_door` with the Google Doorbell camera entity, not an official Nest SDM camera.
+Replace `camera.front_door` with the Google Smart Home camera entity, not an official Nest SDM camera.
 
 When the doorbell rings, open that same more-info on a tablet or phone.
 
@@ -119,7 +121,7 @@ actions:
 
 Notes:
 
-- Use the real Google Doorbell camera entity from **Settings → Devices & services → Google Doorbell**.
+- Use the real Google Smart Home camera entity from **Settings → Devices & services → Google Smart Home**.
 - Fully Kiosk needs Remote Administration enabled, and the HA Fully Kiosk integration loaded.
 - If the tablet is off the network, screen-on and `load_url` cannot work.
 - Talk needs HTTPS or the companion app.

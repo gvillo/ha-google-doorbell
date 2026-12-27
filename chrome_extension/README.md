@@ -1,6 +1,6 @@
-# Google Doorbell Auth Helper
+# Google Smart Home Auth Helper
 
-Chrome / Edge / Firefox extension that captures the Google Home sign-in callback for the **ha-google-doorbell** Home Assistant integration.
+Chrome / Edge / Firefox extension that captures the Google Home sign-in callback for the **Google Smart Home** Home Assistant integration.
 
 This is the same capture flow used by [ha-nest-protect#1](https://github.com/gvillo/ha-nest-protect/pull/1).
 
