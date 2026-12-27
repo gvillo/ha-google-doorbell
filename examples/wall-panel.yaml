@@ -1,14 +1,43 @@
-# Add this card to the wall-panel dashboard.
-# The integration serves the card JS automatically after a restart.
-# If the card is missing, add this resource:
-#   url: /google_doorbell/google-doorbell-panel.js
-#   type: module
+# Native Home Assistant more-info is enough: live view + Start talking.
+# Replace camera.front_door with the Google Doorbell camera entity.
+# Do not use an official Nest SDM camera.
 
-type: custom:google-doorbell-panel
-camera_entity: camera.front_door
-title: Front door
+# Dashboard button:
+# type: button
+# name: Doorbell
+# icon: mdi:doorbell-video
+# entity: camera.front_door
+# show_state: false
+# tap_action:
+#   action: more-info
+#   entity: camera.front_door
 
-# Optional test without waiting for a real ring:
-# action: google_doorbell.show_panel
-# data:
-#   camera_entity_id: camera.front_door
+# Phone or any browser already showing Home Assistant:
+# http://homeassistant.local:8123/lovelace/0?more-info-entity-id=camera.front_door
+# HTTPS is required for Start talking in a browser.
+# The companion app can talk without HTTPS.
+
+alias: Open doorbell camera on ring
+mode: single
+triggers:
+  - trigger: state
+    entity_id: event.front_door_doorbell
+    not_from: [unknown, unavailable]
+actions:
+  - action: switch.turn_on
+    continue_on_error: true
+    target:
+      entity_id: switch.kitchen_tablet_screen
+  - action: switch.turn_off
+    continue_on_error: true
+    target:
+      entity_id: switch.kitchen_tablet_screensaver
+  - action: button.press
+    continue_on_error: true
+    target:
+      entity_id: button.kitchen_tablet_bring_to_foreground
+  - action: fully_kiosk.load_url
+    target:
+      device_id: FULLY_KIOSK_DEVICE_ID
+    data:
+      url: http://homeassistant.local:8123/lovelace/0?more-info-entity-id=camera.front_door

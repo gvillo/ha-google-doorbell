@@ -18,7 +18,7 @@ This repository is the first setup:
 - Client methods for Foyer `JoinStream` and `SendTalkback`, not live-verified yet
 - Fallback: open [Google Home for web](https://home.google.com), which already supports 2-way talk
 
-This branch adds native WebRTC live view, talkback, doorbell timeline rings, and a wall-panel card. Version 0.3.1 wraps `SendCameraViewIntent` `DeviceId` values as messages and continues to `JoinStream` if wake fails. Version 0.3.2 ships the integration icon and logo in `brand/`.
+This branch adds native WebRTC live view, talkback, and doorbell timeline rings. Version 0.3.1 wraps `SendCameraViewIntent` `DeviceId` values as messages and continues to `JoinStream` if wake fails. Version 0.3.2 ships the integration icon and logo in `brand/`. Version 0.3.3 uses the native camera more-info dialog for live view and talk.
 
 ## Requirements
 
@@ -57,22 +57,74 @@ For each doorbell or camera Google Home returns:
 - Camera entity with native WebRTC live view
 - Online binary sensor
 - Doorbell event entity
-- **Show on panel** button
 - Device configuration URL pointing at Google Home for web
 
-## Wall panel
+Open the camera entity to get the native Home Assistant more-info dialog: live view and **Start talking**. Enable **Settings → System → Labs → Two-way audio**.
 
-Add this card to the wall-panel dashboard:
+## Wall panel and phone
+
+Use the Google Doorbell camera entity from **Settings → Devices & services → Google Doorbell**. Do not use an official Nest SDM camera.
+
+Dashboard button that opens the doorbell camera:
 
 ```yaml
-type: custom:google-doorbell-panel
-camera_entity: camera.front_door
-title: Front door
+type: button
+name: Doorbell
+icon: mdi:doorbell-video
+entity: camera.front_door
+show_state: false
+tap_action:
+  action: more-info
+  entity: camera.front_door
 ```
 
-When the doorbell rings, the card opens a fullscreen live view. **Talk** turns on the browser microphone and starts Foyer talkback. Enable **Settings → System → Labs → Two-way audio**. Use HTTPS, or the HA companion app.
+Replace `camera.front_door` with the Google Doorbell camera entity, not an official Nest SDM camera.
 
-To test the overlay without a real ring, press **Open live view** on the card, **Show on panel**, or call `google_doorbell.show_panel`.
+When the doorbell rings, open that same more-info on a tablet or phone.
+
+Phone / any browser already showing Home Assistant:
+
+Open this URL, replacing host and entity: `http://homeassistant.local:8123/lovelace/0?more-info-entity-id=camera.front_door`
+
+HTTPS is required for **Start talking** in a browser. The companion app can talk without HTTPS.
+
+Fully Kiosk tablet:
+
+```yaml
+alias: Open doorbell camera on ring
+mode: single
+triggers:
+  - trigger: state
+    entity_id: event.front_door_doorbell
+    not_from: [unknown, unavailable]
+actions:
+  - action: switch.turn_on
+    continue_on_error: true
+    target:
+      entity_id: switch.kitchen_tablet_screen
+  - action: switch.turn_off
+    continue_on_error: true
+    target:
+      entity_id: switch.kitchen_tablet_screensaver
+  - action: button.press
+    continue_on_error: true
+    target:
+      entity_id: button.kitchen_tablet_bring_to_foreground
+  - action: fully_kiosk.load_url
+    target:
+      device_id: FULLY_KIOSK_DEVICE_ID
+    data:
+      url: http://homeassistant.local:8123/lovelace/0?more-info-entity-id=camera.front_door
+```
+
+Notes:
+
+- Use the real Google Doorbell camera entity from **Settings → Devices & services → Google Doorbell**.
+- Fully Kiosk needs Remote Administration enabled, and the HA Fully Kiosk integration loaded.
+- If the tablet is off the network, screen-on and `load_url` cannot work.
+- Talk needs HTTPS or the companion app.
+- Do not iframe `home.google.com`.
+- Do not use SDM, `home.nest.com`, Nest cookies, or a master token.
 
 ## Talk today, without waiting for native HA talkback
 

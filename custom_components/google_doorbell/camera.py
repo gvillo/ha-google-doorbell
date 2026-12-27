@@ -65,7 +65,7 @@ class GoogleDoorbellCamera(GoogleDoorbellEntity, Camera):
 
     @property
     def extra_state_attributes(self) -> dict[str, Any]:
-        """Expose stream identifiers used by talkback and the panel card."""
+        """Expose stream identifiers used by talkback and diagnostics."""
         device = self.device
         state = self.coordinator.states.get(device.id)
         return {

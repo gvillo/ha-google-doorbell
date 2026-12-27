@@ -20,12 +20,9 @@ CONF_HOMES: Final = "homes"
 GOOGLE_HOME_WEB: Final = "https://home.google.com"
 SCAN_INTERVAL_SECONDS: Final = 5
 EVENT_DOORBELL_RING: Final = "google_doorbell_ring"
-EVENT_DOORBELL_SHOW: Final = "google_doorbell_show"
-FRONTEND_URL: Final = "/google_doorbell/google-doorbell-panel.js"
 
 PLATFORMS: list[Platform] = [
     Platform.BINARY_SENSOR,
-    Platform.BUTTON,
     Platform.CAMERA,
     Platform.EVENT,
 ]

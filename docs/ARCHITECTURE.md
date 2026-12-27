@@ -40,6 +40,6 @@ Official SDM is intentionally not the media path: its WebRTC offer must be `a=re
 
 Every device sets `configuration_url` to `https://home.google.com`, where Google already supports 2-way talk. An iframe of that site is blocked.
 
-## Wall panel
+## Wall panel and phone
 
-`custom:google-doorbell-panel` sits on the wall dashboard. A ring or `google_doorbell.show_panel` opens a fullscreen live view. Talk toggles the HA WebRTC microphone and starts Foyer talkback.
+Live view and talk use the native camera more-info dialog. A dashboard button can open that dialog with `tap_action: more-info`. A ring automation can wake a Fully Kiosk tablet and load the same more-info URL.

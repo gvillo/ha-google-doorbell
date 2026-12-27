@@ -1,6 +1,6 @@
 {
   "name": "Google Doorbell",
-  "domains": ["binary_sensor", "button", "camera", "event"],
+  "domains": ["binary_sensor", "camera", "event"],
   "homeassistant": "2026.11.0",
   "render_readme": true,
   "iot_class": "Cloud Polling"

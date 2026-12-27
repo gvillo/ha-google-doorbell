@@ -9,7 +9,6 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from .const import DOMAIN, EVENT_DOORBELL_RING
 from .coordinator import GoogleDoorbellCoordinator
 from .entity import GoogleDoorbellEntity
-from .panel import camera_entity_id_for
 
 PARALLEL_UPDATES = 0
 
@@ -26,6 +25,15 @@ async def async_setup_entry(
         for device in coordinator.devices.values()
         if device.is_doorbell
     )
+
+
+def camera_entity_id_for(hass: HomeAssistant, device_id: str) -> str | None:
+    """Return the camera entity for a Google device ID."""
+    for entity_id in hass.states.async_entity_ids("camera"):
+        state = hass.states.get(entity_id)
+        if state and state.attributes.get("google_device_id") == device_id:
+            return entity_id
+    return None
 
 
 class GoogleDoorbellEvent(GoogleDoorbellEntity, EventEntity):

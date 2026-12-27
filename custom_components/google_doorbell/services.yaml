@@ -17,13 +17,3 @@ stop_talkback:
       selector:
         entity:
           domain: camera
-
-show_panel:
-  name: Show doorbell panel
-  description: Open the wall-panel overlay for a doorbell camera.
-  fields:
-    camera_entity_id:
-      required: true
-      selector:
-        entity:
-          domain: camera
